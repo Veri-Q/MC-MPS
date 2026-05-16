@@ -1,0 +1,43 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and local env files
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Test, coverage, and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/
+
+# Generated experiment outputs
+result/
+results/
+*.log
+
+# Large artifacts and container images
+artifact/
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.bak
+image-*.tar.gz*
+pip-packages/

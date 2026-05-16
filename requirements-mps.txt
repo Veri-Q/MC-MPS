@@ -1,0 +1,4 @@
+# MPS (Apple Silicon) install — macOS arm64 only
+numpy>=1.23,<2.0
+scipy>=1.10
+mlx>=0.20

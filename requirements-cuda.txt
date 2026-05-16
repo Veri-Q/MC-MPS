@@ -1,0 +1,8 @@
+# CUDA (NVIDIA GPU) install — Linux only
+# Pick the cupy wheel matching your CUDA runtime.
+numpy>=1.23,<2.0
+scipy>=1.10
+# CUDA 12.x:
+cupy-cuda12x>=13.0
+# CUDA 11.x (alternative):
+# cupy-cuda11x>=12.0
