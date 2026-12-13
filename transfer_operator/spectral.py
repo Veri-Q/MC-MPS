@@ -241,17 +241,63 @@ def _determine_period(peripheral: np.ndarray, rho: float,
         if np.allclose(shifted, expected, atol=tol):
             return p
 
-    # Fallback: try smaller periods
-    for candidate_p in range(1, p + 1):
-        if p % candidate_p == 0:
-            expected_sub = np.arange(candidate_p) / candidate_p
-            # Check if all phases are multiples of 1/candidate_p
-            residuals = np.mod(phases * candidate_p, 1.0)
-            residuals = np.minimum(residuals, 1.0 - residuals)
-            if np.all(residuals < tol):
-                return candidate_p
+    # Fallback: lcm of the orders of the phases as roots of unity.
+    # 0 means "not periodic": some peripheral phase is not a root of unity
+    # (possible for a reducible E, whose cross blocks A^(m) (x) conj(A^(n))
+    # carry phases e^{i phi} of blocks that agree up to a phase).
+    q = peripheral_phase_period(peripheral, tol=max(tol, _PHASE_TOL))
+    return 0 if q is None else q
 
-    return p
+
+_PHASE_TOL = 1e-8     # tolerance on a phase theta/2pi in [0, 1)
+_PHASE_QMAX = 64      # largest root-of-unity order accepted
+
+
+def _root_of_unity_order(phase: float, tol: float = _PHASE_TOL,
+                         qmax: int = _PHASE_QMAX):
+    """Smallest q <= qmax with q*phase within q*tol of an integer, else None."""
+    for q in range(1, qmax + 1):
+        x = phase * q
+        if abs(x - round(x)) < q * tol:
+            return q
+    return None
+
+
+def peripheral_phase_period(peripheral: np.ndarray, tol: float = _PHASE_TOL,
+                            qmax: int = _PHASE_QMAX):
+    """Period of the peripheral part of tr(M^N), from the peripheral eigenvalues.
+
+    Each peripheral eigenvalue is rho * e^{2 pi i theta}.  If every theta is a
+    root-of-unity phase k/q, the peripheral part of tr(M^N) / rho^N is periodic
+    in N with period lcm(q); return it.  Otherwise return None (no period).
+
+    Pass the peripheral eigenvalues of the *whole* transfer matrix M_E, not of
+    its diagonal blocks: cross blocks between irreducible components can add
+    peripheral eigenvalues with new phases.
+    """
+    peripheral = np.asarray(peripheral)
+    if len(peripheral) == 0:
+        return 1
+    phases = np.mod(np.angle(peripheral) / (2 * np.pi), 1.0)
+    period = 1
+    for t in phases:
+        q = _root_of_unity_order(float(t), tol, qmax)
+        if q is None:
+            return None
+        period = period * q // gcd(period, q)
+    return period
+
+
+def peripheral_eigenvalues(eigenvalues: np.ndarray, tol: float = 1e-10) -> np.ndarray:
+    """Eigenvalues whose modulus equals the spectral radius (relative tol)."""
+    eigenvalues = np.asarray(eigenvalues, dtype=np.complex128)
+    if len(eigenvalues) == 0:
+        return eigenvalues
+    a = np.abs(eigenvalues)
+    rho = float(np.max(a))
+    if rho < tol:
+        return eigenvalues[:0]
+    return eigenvalues[np.abs(a - rho) < tol * rho]
 
 
 def second_spectral_radius_from_eigdecomp(
