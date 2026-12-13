@@ -46,7 +46,9 @@ except ImportError:
 # MLX availability. Do not import mlx.core at module import time: on some
 # headless/sandboxed macOS sessions the native Metal initialization aborts the
 # whole process before Python can catch an exception.
-_mlx_available: bool = find_spec("mlx.core") is not None
+# find_spec("mlx.core") raises if the parent package is missing, so test it first.
+_mlx_available: bool = (find_spec("mlx") is not None
+                        and find_spec("mlx.core") is not None)
 _mlx_complex_ok: bool = False
 _mlx_checked: bool = False
 mx = None  # type: ignore

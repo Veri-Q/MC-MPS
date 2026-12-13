@@ -8,7 +8,7 @@ Grammar:
     disjunction → conjunction ( ('|'|'∨'|'or') conjunction )*
     conjunction → unary ( ('&'|'∧'|'and') unary )*
     unary       → unary_prefix primary
-    unary_prefix→ 'not'|'¬'|'G'|'F'|'E'|'X'|'X^'<n>  (stackable)
+    unary_prefix→ 'not'|'¬'|'!'|'G'|'F'|'E'|'X'|'X^'<n>  (stackable)
     primary     → atom | 'true' | 'false' | '(' formula ')'
     atom        → identifier
 """
@@ -37,7 +37,7 @@ class Lexer:
         ('ARROW',   r'->|→'),              # implication
         ('TRUE',    r'true\b'),
         ('FALSE',   r'false\b'),
-        ('NOT',     r'not\b|¬'),
+        ('NOT',     r'not\b|[¬!]'),
         ('AND',     r'and\b|[&∧]'),
         ('OR',      r'or\b|[|∨]'),
         ('GLOBALLY',r'G\b'),
@@ -59,7 +59,14 @@ class Lexer:
         self._tokenize()
 
     def _tokenize(self):
-        for m in self.MASTER_RE.finditer(self.text):
+        pos = 0
+        while pos < len(self.text):
+            m = self.MASTER_RE.match(self.text, pos)
+            if m is None:
+                # finditer used to skip unknown characters silently ('!l' parsed as 'l')
+                raise ParseError(f"Unexpected character {self.text[pos]!r} at position {pos} "
+                                 f"in formula: {self.text!r}")
+            pos = m.end()
             kind = m.lastgroup
             if kind == 'WS':
                 continue

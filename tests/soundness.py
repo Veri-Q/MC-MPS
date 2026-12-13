@@ -10,7 +10,7 @@ import sys
 
 import numpy as np
 
-import conftest  # noqa: F401  (path + mlx stub)
+import conftest  # noqa: F401  (path)
 import models_small as ms
 from checker.solve_atomic import solve_atomic, clear_decomposition_cache
 
